@@ -11,10 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('phone')->nullable()->uniqe();
-            $table->string('role')->default('user');
-        });
+       //
+       
     }
 
     /**
@@ -22,9 +20,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropUniqe(['phone']);
-            $table->dropColumn(['phone','role']);
-        });
+        //
     }
 };

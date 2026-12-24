@@ -9,22 +9,35 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-    public function up(): void
-    {
+   public function up(): void
+{
+    if (!Schema::hasColumn('users', 'phone')) {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('phone')->nullable()->uniqe();
-            $table->string('role')->default('user');
+            $table->string('phone')->nullable()->unique();
         });
     }
 
+    if (!Schema::hasColumn('users', 'role')) {
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('role')->default('user');
+        });
+    }
+}
     /**
      * Reverse the migrations.
      */
-    public function down(): void
-    {
+   public function down(): void
+{
+    if (Schema::hasColumn('users', 'phone')) {
         Schema::table('users', function (Blueprint $table) {
-            
-        $table->dropColumn(['phone','role']);
+            $table->dropColumn('phone');
         });
     }
+
+    if (Schema::hasColumn('users', 'role')) {
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropColumn('role');
+        });
+    }
+}
 };
