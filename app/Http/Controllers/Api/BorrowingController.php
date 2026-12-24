@@ -42,48 +42,36 @@ class BorrowingController extends Controller
 {
     $validated = $request->validate([
         'items' => 'required|array|min:1',
-
         'items.*.book_id' => 'required|exists:books,id',
-
         'items.*.quantity' => 'required|integer|min:1',
-
         'items.*.return_date' => 'required|date|after_or_equal:today',
     ]);
-
     foreach ($validated['items'] as $item) {
         $book = Book::findOrFail($item['book_id']);
-
         if ($book->quantity < $item['quantity']) {
             return response()->json([
                 'message' => 'Not enough books available',
-                'book' => $book->name,
-            ], 422);
+                'book' => $book->name,], 422);
         }
     }
-
     $borrowing = DB::transaction(function () use ($validated) {
-
         $borrowing = Borrowing::create([
             'user_id' => Auth::id(),
             'status' => 'preparing',
             'payment_status' => 'unpaid',
         ]);
-
         foreach ($validated['items'] as $item) {
             $borrowing->items()->create([
                 'book_id' => $item['book_id'],
                 'quantity' => $item['quantity'],
                 'return_date' => $item['return_date'],
             ]);
-        }
-
+            }
         return $borrowing;
     });
-
     return response()->json([
         'message' => 'Borrowing request created successfully',
-        'borrowing' => $borrowing->load('items.book'),
-    ], 201);
+        'borrowing' => $borrowing->load('items.book'),], 201);
 }
     /**
      * Display the specified resource.
