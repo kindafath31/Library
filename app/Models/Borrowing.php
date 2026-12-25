@@ -23,4 +23,8 @@ class Borrowing extends Model
     {
         return $this->hasMany(BorrowingItem::class);
     }
+    public function payments(): HasMany
+{
+    return $this->hasMany(Payment::class);
+}
 }
