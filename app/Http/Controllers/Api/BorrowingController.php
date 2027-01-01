@@ -79,7 +79,6 @@ class BorrowingController extends Controller
 public function show(Request $request, $id)
 {
     $user = $request->user();
-
     if ($user->role === 'owner') {
         $borrowing = Borrowing::with('items.book')
             ->findOrFail($id);
@@ -105,35 +104,26 @@ public function show(Request $request, $id)
             'message' => 'Unauthorized'
         ], 403);
     }
-
     $validated = $request->validate([
         'status' => 'sometimes|in:preparing,sent,received',
         'payment_status' => 'sometimes|in:unpaid,paid',
     ]);
-
     if (empty($validated)) {
         return response()->json([
             'message' => 'No data provided'
         ], 422);
     }
-
     $borrowing = DB::transaction(function () use ($validated, $id) {
-
         $borrowing = Borrowing::with('items')
             ->lockForUpdate()
             ->findOrFail($id);
-
-        
         $order = ['preparing' => 1, 'sent' => 2, 'received' => 3];
-
         if (
             isset($validated['status']) &&
             $order[$validated['status']] < $order[$borrowing->status]
         ) {
             abort(422, 'Cannot move borrowing status backwards');
         }
-
-        
         if (
             isset($validated['status']) &&
             $validated['status'] === 'sent' &&
@@ -145,16 +135,12 @@ public function show(Request $request, $id)
                 if ($book->quantity < $item->quantity) {
                     abort(422, 'Not enough books available: ' . $book->name);
                 }
-
                 $book->decrement('quantity', $item->quantity);
             }
         }
-
         $borrowing->update($validated);
-
         return $borrowing->load('items.book');
     });
-
     return response()->json([
         'message' => 'Borrowing updated successfully',
         'borrowing' => $borrowing

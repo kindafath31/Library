@@ -8,12 +8,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Book extends Model
 {
     protected $fillable = [
-        'name',
+        'name_Arabic',
+        'name_English',
         'author',
         'category_id',
         'quantity',
         'price',
-        'description'
+        'description_Arabic',
+        'description_English'
     ];
 
     public function category(): BelongsTo

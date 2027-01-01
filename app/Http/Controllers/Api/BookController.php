@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers\Api;
+use Illuminate\Support\Facades\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -10,26 +11,52 @@ use App\Models\Category;
 class BookController extends Controller
 {
     
-    public function index()
+    public function index(Request $request)
     {
-        $books = Book::with('category')->get();
+  $validated= $request->validate(['language' => 'required|in:Arabic,English']);
+    $isArabic=$validated['language']==='Arabic';
+
+        $books = Book::with('category')->get()->map(function ($book) use($isArabic){
+       return[
+         'id'=> $book->id,
+         'name'=>$isArabic?$book->name_Arabic:$book->name_English,
+                  'author'=>$book->author,
+
+         'description'=>$isArabic?$book->description_Arabic:$book->description_English,
+         'price'=>$book->price,
+         'quantity'=>$book->quantity,
+         'category'=>$isArabic?$book->category->name_Arabic:$book->category->name_English,
+       ];
+
+        });
 
         return response()->json([
             'success' => true,
-            'data' => $books
+            'data' =>$books
         ]);
     }
 // تصنيف حسب الفئة 
-public function byCategory($categoryId)
+public function byCategory(Request $request,$categoryId)
 {
     $category = Category::findOrFail($categoryId);
-
-    $books = Book::where('category_id', $categoryId)
-        ->get(['id', 'name', 'author', 'quantity', 'price']);
+ $validated= $request->validate(['language' => 'required|in:Arabic,English']);
+    $isArabic=$validated['language']==='Arabic';
+    $books = Book::with('category')->where('category_id', $categoryId)
+        ->get()->map(function ($book)use ($isArabic){
+         return[
+            'id'=> $book->id,
+         'name'=>$isArabic?$book->name_Arabic:$book->name_English,
+                  'author'=>$book->author,
+         'description'=>$isArabic?$book->description_Arabic:$book->description_English,
+         'price'=>$book->price,
+         'quantity'=>$book->quantity,
+         'category'=>$isArabic?$book->category->name_Arabic:$book->category->name_English,
+         ];
+        });
 
     return response()->json([
         'success' => true,
-        'category' => $category->name,
+        'category' => $isArabic?$category->name_Arabic:$category->name_English,
         'books' => $books
     ]);
 }
@@ -37,27 +64,53 @@ public function byCategory($categoryId)
 public function search(Request $request)
 {
     $validated = $request->validate([
-        'type' => 'required|in:name,category',
-        'search' => 'required|string'
+        'search' => 'required|string',
+        'language'=>'required|string|in:Arabic,English'
     ]);
-
+    $keyword = $validated['search'];
+    $isArabic=$validated['language']==='Arabic';
+    $column=$isArabic?'name_Arabic':'name_English';
+        $books = Book::with('category')->where($column,'LIKE', "%{$keyword}%")
+        ->get()->map(function ($book)use($isArabic)
+        { 
+            return[
+             'id'=> $book->id,
+         'name'=>$isArabic?$book->name_Arabic:$book->name_English,
+                  'author'=>$book->author,
+         'description'=>$isArabic?$book->description_Arabic:$book->description_English,
+         'price'=>$book->price,
+         'quantity'=>$book->quantity,
+         'category'=>$isArabic?$book->category->name_Arabic:$book->category->name_English,
+            ];
+        });
+return response()->json([
+    'success' => true,
+    
+    'message' => $books->isEmpty()
+        ? 'No books found'
+        : 'Books found successfully',
+    'books' => $books,
+]);}   
+/*public function search(Request $request)
+{
+    $validated = $request->validate([
+        'type' => 'required|in:name,category',
+        'search' => 'required|string',
+        'language'=>'required|string|in:Arabic,English'
+    ]);
     $keyword = $validated['search'];
     $type = $validated['type'];
-
     $books = Book::with('category');
-
+    $isArabic=$validated['language']==='Arabic';
+    if($isArabic){
     if ($type == 'name') {
-
-        $books->where('name', 'LIKE', "%{$keyword}%");
-
+        $books->where('name_Arabic', 'LIKE', "%{$keyword}%");
     } else {
-
         $books->whereHas('category', function ($q) use ($keyword) {
-            $q->where('name', 'LIKE', "%{$keyword}%");
+            $q->where('name_Arabic', 'LIKE', "%{$keyword}%");
         });
-
     }
-
+    }
     $results = $books->get();
 
 return response()->json([
@@ -68,18 +121,18 @@ return response()->json([
         ? 'No books found'
         : 'Books found successfully',
     'data' => $results
-]);
-}
-   
-    public function store(Request $request)
+]);}   */
+public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name_Arabic' => 'required|string|max:255',
+             'name_English' => 'required|string|max:255',
             'author' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
             'quantity' => 'required|integer|min:0',
             'price' => 'required|numeric|min:0',
-            'description' => 'nullable|string'
+            'description_Arabic' => 'nullable|string',
+            'description_English' => 'nullable|string'
         ]);
 
         $book = Book::create($validated);
@@ -91,13 +144,25 @@ return response()->json([
         ], 201);
     }
 
-    public function show($id)
+    public function show(Request $request ,$id)
     {
+        $validated= $request->validate(['language' => 'required|in:Arabic,English']);
+        
         $book = Book::with('category')->findOrFail($id);
-
+           $isArabic=$validated['language'] ==='Arabic';
+        $isfavourite=Auth::check()?Auth::user()->favouriteBooks()->where('book_id',$book->id)->exists():false;
         return response()->json([
             'success' => true,
-            'data' => $book
+            'data' => [
+                'id'=> $book->id,
+                  'name'=>$isArabic?$book->name_Arabic:$book->name_English,      
+                     'author'=>$book->author,
+                 'description'=>$isArabic?$book->description_Arabic:$book->description_English,
+                 'price'=>$book->price,
+                 'quantity'=>$book->quantity,
+                 'category'=>$isArabic?$book->category->name_Arabic:$book->category->name_English,
+                 'isfavourite'=>in_array($book->id,$favouriteIds),
+                 ]
         ]);
     }
 
@@ -106,12 +171,14 @@ return response()->json([
         $book = Book::findOrFail($id);
 
         $validated = $request->validate([
-            'name' => 'sometimes|required|string|max:255',
+            'name_Arabic' => 'sometimes|required|string|max:255',
+             'name_English' => 'sometimes|required|string|max:255',
             'author' => 'sometimes|required|string|max:255',
             'category_id' => 'sometimes|required|exists:categories,id',
             'quantity' => 'sometimes|required|integer|min:0',
             'price' => 'sometimes|required|numeric|min:0',
-            'description' => 'nullable|string'
+            'description_Arabic' => 'nullable|string',
+            'description_English' => 'nullable|string'
         ]);
 
         $book->update($validated);

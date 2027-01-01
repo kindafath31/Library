@@ -55,4 +55,8 @@ public function borrowings(): HasMany
             'password' => 'hashed',
         ];
     }
+    public function favouriteBooks()
+    {
+        return $this->belongsToMany(book::class,'favourites')->withTimestamps();
+    }
 }

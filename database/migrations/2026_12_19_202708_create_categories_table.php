@@ -13,7 +13,8 @@ return new class extends Migration
     {
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->uniqe();
+            $table->string('name_Arabic')->uniqe();
+             $table->string('name_English')->uniqe();
             $table->timestamps();
         });
     }

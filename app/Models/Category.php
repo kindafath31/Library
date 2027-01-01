@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Category extends Model
 {
     protected $fillable = [
-        'name'
+        'name_Arabic',
+        'name_English'
     ];
 
     public function books(): HasMany

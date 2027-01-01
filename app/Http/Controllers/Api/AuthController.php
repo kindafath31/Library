@@ -26,10 +26,10 @@ class AuthController extends Controller
                 'errors' => $validator->errors()
             ], 422);
         }
-
+       
         $user = User::create([
             'name' => $request->name,
-            'phone' => $request->phone,
+            'phone' => $request->phone, 
             'password' => Hash::make($request->password),
             'role' => 'borrower',
             'email'=>$request->email,
